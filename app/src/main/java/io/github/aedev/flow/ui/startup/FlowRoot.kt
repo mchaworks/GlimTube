@@ -13,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,11 +21,13 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.aedev.flow.R
 import io.github.aedev.flow.applock.AppLock
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.AppUiModePreferences
@@ -131,6 +134,24 @@ internal fun FlowRoot(
         val selectedIcon by appIconController.selected.collectAsState(initial = null)
         LaunchedEffect(splashTone, selectedIcon) { splashController.rememberTheme(splashTone, appIconController.activeSuffix()) }
 
+        // Glim opening: an overlay in the splash's own colour and logo that dissolves into the page (see GlimOpening).
+        val opening = rememberGlimOpening(splashController, enabled = appUiRoot == AppUiRoot.MOBILE)
+        val openingLogo by produceState(false, splashTone, selectedIcon) {
+            value = splashShowsDefaultLogo(appIconController.activeSuffix(), splashTone)
+        }
+        val openingBackground =
+            colorResource(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    when (splashTone) {
+                        SplashTone.LIGHT -> R.color.splash_background_light
+                        SplashTone.DARK -> R.color.splash_background_dark
+                        SplashTone.BLACK -> R.color.splash_background_black
+                    }
+                } else {
+                    R.color.splash_background
+                },
+            )
+
         // Date preferences: five DataStore flows used to be opened per video card,
         // metadata line, info section, description sheet and info dialog.
         AppHaptics(enabled = hapticsEnabled, ignoreSystemSetting = hapticsIgnoreSystem) {
@@ -148,7 +169,7 @@ internal fun FlowRoot(
                         ) {
                             // PiP shows only what is already playing, so the lock waits for the full app.
                             val showLock = locked && !isInPip
-                            Box(Modifier.fillMaxSize().hiddenBehindLock(showLock)) {
+                            Box(Modifier.fillMaxSize().hiddenBehindLock(showLock).glimOpeningPage(opening)) {
                                 if (appUiRoot == AppUiRoot.MOBILE) PreAndroid9FocusHolder()
                                 // 1. MAIN APP (Home/NavHost)
                                 // This loads *behind* the splash screen immediately.
@@ -208,6 +229,7 @@ internal fun FlowRoot(
                                 )
                             }
                             if (showLock) AppLockScreen(appLock)
+                            GlimOpeningOverlay(opening, openingBackground, openingLogo)
                         }
                     }
                 }

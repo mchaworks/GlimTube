@@ -137,3 +137,18 @@ fun splashThemeFor(
         }
     }
 }
+
+/**
+ * Whether the system splash for [iconSuffix] on [tone] shows the default logo, which is the art the Glim opening can
+ * continue from. The other launcher icons have their own art, so for them the opening animates the colour only.
+ */
+fun splashShowsDefaultLogo(
+    iconSuffix: String,
+    tone: SplashTone,
+): Boolean =
+    splashThemeFor(iconSuffix, tone) in
+        setOf(
+            R.style.Theme_Flow_Starting_Light,
+            R.style.Theme_Flow_Starting_Dark,
+            R.style.Theme_Flow_Starting_Black,
+        )
