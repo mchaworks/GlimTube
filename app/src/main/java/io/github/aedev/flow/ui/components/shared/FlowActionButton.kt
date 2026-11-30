@@ -2,6 +2,7 @@
 
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -13,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -39,10 +41,12 @@ fun FlowActionButton(
     val height = ButtonDefaults.MediumContainerHeight
     val shapes = ButtonDefaults.shapesFor(height)
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
         shapes = shapes,
+        interactionSource = interactionSource,
         colors =
             if (progress != null) {
                 ButtonDefaults.filledTonalButtonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
@@ -51,7 +55,7 @@ fun FlowActionButton(
             },
         contentPadding = ButtonDefaults.contentPaddingFor(height, leading != null, trailing != null),
         modifier =
-            modifier.heightIn(min = height).then(
+            modifier.pressScale(interactionSource).heightIn(min = height).then(
                 if (progress != null) {
                     Modifier.clip(shapes.shape).drawBehind {
                         drawRect(colors.secondaryContainer)

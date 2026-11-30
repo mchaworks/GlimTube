@@ -11,7 +11,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -27,8 +26,8 @@ import io.github.aedev.flow.ui.theme.ArtworkScrim
 
 /**
  * Adds a subtle press-scale animation to any composable.
- * When the user presses down, the element shrinks to [pressedScale] on the theme's fast spatial spring,
- * giving tactile depth feedback without any layout shift.
+ * When the user presses down, the element shrinks to [pressedScale] and springs back with a small
+ * bounce, giving tactile depth feedback without any layout shift.
  *
  * Usage: Modifier.pressScale(interactionSource)
  * The interactionSource should be the same one passed to clickable/combinedClickable.
@@ -41,13 +40,14 @@ import io.github.aedev.flow.ui.theme.ArtworkScrim
 @Composable
 fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.97f,
+    pressedScale: Float = 0.96f,
 ): Modifier {
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale =
         animateFloatAsState(
             targetValue = if (isPressed) pressedScale else 1f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            // Glim squish: lets go with a small bounce (Glimfiles' damping 0.62, omega 22).
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 484f),
             label = "pressScale",
         )
     return this.graphicsLayer {

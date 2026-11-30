@@ -194,6 +194,7 @@ fun FlowTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
+            shapes = GlimShapes,
             typography = remember(fontFamily) { flowTypography(fontFamily) },
             content = content,
         )

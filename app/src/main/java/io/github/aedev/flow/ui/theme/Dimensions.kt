@@ -12,8 +12,8 @@ object Dimensions {
     val GridThumbnailHeightSmall: Dp = 104.dp
     val AlbumThumbnailSize: Dp = 144.dp
 
-    val ThumbnailCornerRadius: Dp = 6.dp
-    val CardCornerRadius: Dp = 8.dp
+    val ThumbnailCornerRadius: Dp = 12.dp
+    val CardCornerRadius: Dp = 18.dp
 
     val MoodButtonHeight: Dp = 48.dp
 

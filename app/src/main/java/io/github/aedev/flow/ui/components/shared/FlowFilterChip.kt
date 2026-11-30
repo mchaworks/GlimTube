@@ -6,6 +6,7 @@
 
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -15,6 +16,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -31,6 +33,7 @@ fun FlowFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -42,7 +45,8 @@ fun FlowFilterChip(
             )
         },
         shapes = FilterChipDefaults.shapes(),
-        modifier = modifier,
+        interactionSource = interactionSource,
+        modifier = modifier.pressScale(interactionSource),
     )
 }
 
