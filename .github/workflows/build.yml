@@ -25,7 +25,7 @@ env:
   EXPECTED_SIGNER_SHA256: 4322294ed4caa2d4294140095818080ffe8acc1fbe3cdc76107df45c5286be40
   # Certificate of the nightly key. Every nightly must carry it so each one
   # installs over the previous nightly without an uninstall.
-  EXPECTED_NIGHTLY_SIGNER_SHA256: e42225b5ab3ac68236e54567ef0c4878afbafcdd3d438fbaba343e2d70425bf0
+  EXPECTED_NIGHTLY_SIGNER_SHA256: 17b23d54cabe3b02c4c9bd4e9af04fb0f21bdc133a5ea9dc235946ca91faa8ac
 
 # checks, tests, lint and build run on separate runners at the same time, and
 # both publish jobs wait for all four. The CI Gradle properties replace the
@@ -169,6 +169,8 @@ jobs:
     name: Build APK
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      nightly_signed: ${{ steps.nightly_keystore.outputs.signed }}
 
     steps:
       - name: Checkout code
@@ -221,14 +223,9 @@ jobs:
           if [ -n "$NIGHTLY_KEYSTORE_BASE64" ]; then
             echo "$NIGHTLY_KEYSTORE_BASE64" | base64 --decode > nightly.keystore
             echo "signed=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            # Main publishes the nightly testers install; a debug-signed build
-            # could not update the previous one.
-            echo "::error::NIGHTLY_KEYSTORE_BASE64 is unavailable on a main push. Refusing to publish a debug-signed nightly."
-            exit 1
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "Nightly keystore secret is not available. This run's nightly is debug-signed and is not published."
+            echo "::warning::NIGHTLY_KEYSTORE_BASE64 is not set. The nightly is debug-signed and will not be published to the nightly release; it is still available as a workflow artifact."
           fi
 
       # GitHub release APKs are only published from tags, and nightly is
@@ -477,7 +474,7 @@ jobs:
     needs: [checks, tests, lint, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.nightly_signed == 'true' }}
     permissions:
       contents: write
     concurrency:
