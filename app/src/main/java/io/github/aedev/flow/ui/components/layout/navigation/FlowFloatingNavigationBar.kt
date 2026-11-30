@@ -1,7 +1,9 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -27,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +72,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val SCRUB_SCALE = 1.035f
+
+/** How much the active-tab bubble swells while a finger drags it, like Glimfiles' liquid drop. */
+private const val BUBBLE_GROW = 1.12f
 private val BelowIndicatorTop = 4.dp
 
 /** One slot of the floating bar: a tab, or the "More" slot when [tab] is null. */
@@ -253,10 +259,10 @@ private fun GlimGlassBar(
                     shape = { CircleShape },
                     effects = {
                         vibrancy()
-                        blur(if (dark) 10.dp.toPx() else 4.dp.toPx())
+                        blur(if (dark) 20.dp.toPx() else 10.dp.toPx())
                         lens(if (dark) 6.dp.toPx() else 16.dp.toPx(), if (dark) 12.dp.toPx() else 32.dp.toPx())
                     },
-                    onDrawSurface = { drawRect(surface.copy(alpha = if (dark) 0.45f else 0.6f)) },
+                    onDrawSurface = { drawRect(surface.copy(alpha = if (dark) 0.78f else 0.72f)) },
                 ).padding(horizontal = sidePadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -280,7 +286,24 @@ private fun FloatingNavRow(
     val colors = ShortNavigationBarItemDefaults.colors()
     val haptics = LocalHapticFeedback.current
     var hover by remember { mutableIntStateOf(-1) }
-    val target = if (hover >= 0) geometry.indicatorSpan(hover, metrics) else geometry.indicatorStart..geometry.indicatorEnd
+    var fingerX by remember { mutableFloatStateOf(0f) }
+    val bubble by animateFloatAsState(
+        targetValue = if (hover >= 0) BUBBLE_GROW else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        label = "navBubble",
+    )
+    val target =
+        if (hover >= 0) {
+            // The bubble follows the finger, as wide as the tab under it, and stays between the first and last tab.
+            val span = geometry.indicatorSpan(hover, metrics)
+            val first = geometry.indicatorSpan(0, metrics)
+            val last = geometry.indicatorSpan(slots.lastIndex, metrics)
+            val half = (span.endInclusive - span.start) / 2f
+            val mid = fingerX.coerceIn((first.start + first.endInclusive) / 2f, (last.start + last.endInclusive) / 2f)
+            (mid - half)..(mid + half)
+        } else {
+            geometry.indicatorStart..geometry.indicatorEnd
+        }
     val indicatorStart = remember { Animatable(target.start) }
     val indicatorEnd = remember { Animatable(target.endInclusive) }
     LaunchedEffect(target.start, target.endInclusive) {
@@ -329,6 +352,12 @@ private fun FloatingNavRow(
                     val top = if (belowNames) BelowIndicatorTop.toPx() else 0f
                     var start = indicatorStart.value
                     var end = maxOf(indicatorEnd.value, start + height)
+                    // Swell around the bubble's own centre while it is dragged.
+                    val midX = (start + end) / 2f
+                    val halfWidth = (end - start) / 2f * bubble
+                    val halfHeight = height / 2f * bubble
+                    start = midX - halfWidth
+                    end = midX + halfWidth
                     if (layoutDirection == LayoutDirection.Rtl) {
                         val mirroredStart = size.width - end
                         end = size.width - start
@@ -336,9 +365,9 @@ private fun FloatingNavRow(
                     }
                     drawRoundRect(
                         color = indicatorColor,
-                        topLeft = Offset(start, top),
-                        size = Size(end - start, height),
-                        cornerRadius = CornerRadius(height / 2f),
+                        topLeft = Offset(start, top + height / 2f - halfHeight),
+                        size = Size(end - start, halfHeight * 2f),
+                        cornerRadius = CornerRadius(halfHeight),
                     )
                 }.pointerInput(scrub) {
                     if (!scrub) return@pointerInput
@@ -349,7 +378,9 @@ private fun FloatingNavRow(
                                 ?: return@awaitEachGesture
 
                         fun hoverAt(x: Float) {
-                            val index = currentGeometry.itemAt(if (ltr) x else size.width - x)
+                            val ltrX = if (ltr) x else size.width - x
+                            fingerX = ltrX
+                            val index = currentGeometry.itemAt(ltrX)
                             if (index != hover) {
                                 hover = index
                                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
