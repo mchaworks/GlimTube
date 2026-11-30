@@ -1,20 +1,27 @@
 package io.github.aedev.flow.ui.components.layout.topbar
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 
 /**
@@ -31,7 +38,8 @@ enum class FlowGlobalActionsMode {
 }
 
 /**
- * The single top bar for every non-player screen.
+ * The single top bar for every non-player screen. Its parts sit in their own pills, like Glimfiles' header: the back
+ * button, the title (with the Home logo) and the actions.
  *
  * Pass [onBack] for a detail screen; leave it null for a root tab. See [FlowTopBarDefaults] for why
  * the colours and window insets differ from the Material defaults.
@@ -94,16 +102,26 @@ fun FlowTopBar(
             FlowGlobalActionsMode.Auto -> onBack == null
         }
 
+    val globalActionsShown = showGlobalActions && LocalFlowGlobalActions.current != null
+
     TopAppBar(
         modifier = modifier,
-        title = title,
-        navigationIcon = {
-            when {
-                leading != null -> {
-                    leading()
+        title = {
+            TopBarPill {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // Home's logo shares the title's pill, as the icon does in Glimfiles' "Glimfiles" pill.
+                    if (leading != null) leading()
+                    title()
                 }
-
-                onBack != null -> {
+            }
+        },
+        navigationIcon = {
+            if (leading == null && onBack != null) {
+                TopBarPill {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -114,9 +132,18 @@ fun FlowTopBar(
             }
         },
         actions = {
-            actions()
-            if (showGlobalActions) {
-                FlowGlobalActionsRow(crowded)
+            if (globalActionsShown) {
+                TopBarPill(Modifier.padding(end = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        actions()
+                        FlowGlobalActionsRow(crowded)
+                    }
+                }
+            } else {
+                actions()
+                if (showGlobalActions) {
+                    FlowGlobalActionsRow(crowded)
+                }
             }
         },
         colors = FlowTopBarDefaults.colors(),
@@ -153,4 +180,19 @@ private fun FlowTopBarTitle(
             )
         }
     }
+}
+
+/** One floating capsule of the header: a plain surface with a hairline shadow, like Glimfiles' header pills. */
+@Composable
+internal fun TopBarPill(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+        content = content,
+    )
 }
