@@ -44,7 +44,6 @@ import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
 import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.github.aedev.flow.sync2.service.LinkedSync
-import io.github.aedev.flow.sync2.service.syncAtStart
 import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
 import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
@@ -206,7 +205,7 @@ class FlowApplication :
         }
         LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             PendingSlice.await()
-            if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
+            if (linkedProfiles.get().catchingUp()) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             FlowNeuroEngine.getInstance(this@FlowApplication).aiListMatcher = aiList::currentMatcher

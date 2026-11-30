@@ -58,7 +58,7 @@
     <string name="sb_category_highlight">சிறப்பம்சம்</string>
     <string name="sb_action_skip_automatically">தானாகத் தவிர்க்கவும்</string>
     <string name="sb_action_skip_once">ஒருமுறை மட்டும் தானாகத் தவிர்க்கவும்</string>
-    <string name="app_name">ஃப்ளோ</string>
+    <string name="app_name">GlimTube</string>
     <string name="subscriptions_search_placeholder">பின்தொடர்பவற்றைத் தேடு ...</string>
     <string name="subscriptions_sort_label">சேனல்களை வரிசைப்படுத்து</string>
     <string name="subscriptions_sort_default">இயல்புநிலை</string>

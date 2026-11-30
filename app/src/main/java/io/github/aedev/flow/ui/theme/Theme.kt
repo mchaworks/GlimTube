@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
  */
 enum class ThemeMode {
     SYSTEM,
+    GLIM,
     DARK,
     MONOCHROME,
     CATPPUCCIN,

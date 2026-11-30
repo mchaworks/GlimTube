@@ -14,6 +14,35 @@ import androidx.compose.ui.graphics.Color
 object FlowPalettes {
     private val palettes: Map<ThemeMode, PalettePair> =
         mapOf(
+            // Glimfiles' iOS greys: white inset cards on a soft grey page; dark cards lift off a 1C1C1E page.
+            ThemeMode.GLIM to
+                PalettePair(
+                    id = "glim",
+                    light =
+                        PaletteSeed(
+                            primary = Color(0xFF4A4D55),
+                            onPrimary = Color(0xFFFFFFFF),
+                            secondary = Color(0xFF6B6D73),
+                            background = Color(0xFFF5F5F7),
+                            surface = Color(0xFFFFFFFF),
+                            onSurface = Color(0xFF1C1C1E),
+                            onSurfaceVariant = Color(0xFF6B6D73),
+                            outline = Color(0xFFE3E4E8),
+                            error = Color(0xFFD93A36),
+                        ),
+                    dark =
+                        PaletteSeed(
+                            primary = Color(0xFFA3A6AE),
+                            onPrimary = Color(0xFF1C1C1E),
+                            secondary = Color(0xFF9A9CA3),
+                            background = Color(0xFF1C1C1E),
+                            surface = Color(0xFF2C2C2E),
+                            onSurface = Color(0xFFF2F2F4),
+                            onSurfaceVariant = Color(0xFF9A9CA3),
+                            outline = Color(0xFF3A3B40),
+                            error = Color(0xFFFF6B63),
+                        ),
+                ),
             ThemeMode.DARK to
                 PalettePair(
                     id = "default",

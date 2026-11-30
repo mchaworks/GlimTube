@@ -3,12 +3,22 @@ package io.github.aedev.flow.ui.theme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import io.github.aedev.flow.R
 
-/** The system font (Roboto on most devices); the app font when the user has not picked another. */
-val FlowFontFamily: FontFamily = FontFamily.Default
+/** Google Sans Rounded (OFL), GlimTube's app font. Scripts it lacks fall back to the system font. */
+val FlowFontFamily: FontFamily =
+    FontFamily(
+        Font(R.font.gsr_light, FontWeight.Light),
+        Font(R.font.gsr_regular, FontWeight.Normal),
+        Font(R.font.gsr_medium, FontWeight.Medium),
+        Font(R.font.gsr_medium, FontWeight.SemiBold),
+        Font(R.font.gsr_bold, FontWeight.Bold),
+        Font(R.font.gsr_bold, FontWeight.ExtraBold),
+    )
 
 /** Material's own scale, for the roles Flow keeps at their Material size. */
 private val MaterialScale = Typography()

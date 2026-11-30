@@ -224,7 +224,7 @@ class LocalDataManager
 
         val systemLightThemeMode: Flow<ThemeMode> =
             context.dataStore.data.map { prefs ->
-                parseThemeMode(prefs[SYSTEM_LIGHT_THEME_MODE], ThemeMode.DARK)
+                parseThemeMode(prefs[SYSTEM_LIGHT_THEME_MODE], ThemeMode.GLIM)
             }
 
         suspend fun setSystemLightThemeMode(mode: ThemeMode) {
@@ -235,7 +235,7 @@ class LocalDataManager
 
         val systemDarkThemeMode: Flow<ThemeMode> =
             context.dataStore.data.map { prefs ->
-                parseThemeMode(prefs[SYSTEM_DARK_THEME_MODE], ThemeMode.DARK)
+                parseThemeMode(prefs[SYSTEM_DARK_THEME_MODE], ThemeMode.GLIM)
             }
 
         suspend fun setSystemDarkThemeMode(mode: ThemeMode) {
@@ -604,8 +604,8 @@ class LocalDataManager
                     prefs[THEME_VARIANT],
                     ThemeMode.storedDefaultVariant(prefs[THEME_MODE]) ?: ThemeVariant.DARK,
                 ).name
-            strings[SYSTEM_LIGHT_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_LIGHT_THEME_MODE], ThemeMode.DARK).name
-            strings[SYSTEM_DARK_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_DARK_THEME_MODE], ThemeMode.DARK).name
+            strings[SYSTEM_LIGHT_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_LIGHT_THEME_MODE], ThemeMode.GLIM).name
+            strings[SYSTEM_DARK_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_DARK_THEME_MODE], ThemeMode.GLIM).name
             strings[SYSTEM_DARK_THEME_VARIANT.name] =
                 parseThemeVariant(prefs[SYSTEM_DARK_THEME_VARIANT], systemDarkFallbackVariant(prefs[SYSTEM_DARK_THEME_MODE])).name
             strings[CUSTOM_THEMES.name] = CustomThemeCodec.encodeList(readCustomThemes(prefs))

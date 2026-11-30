@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Flow</string>
-    <string name="app_launcher_name" translatable="false">Flow</string>
+    <string name="app_name">GlimTube</string>
+    <string name="app_launcher_name" translatable="false">GlimTube</string>
     <string name="subscriptions_search_placeholder">Search subscriptions ...</string>
     <string name="subscriptions_sort_label">Sort channels</string>
     <string name="subscriptions_sort_default">Default</string>
@@ -1336,6 +1336,8 @@
     <string name="theme_desc_sky_blue">A light, airy palette with open sky blues.</string>
     <string name="theme_name_cream_paper">Cream Paper</string>
     <string name="theme_desc_cream_paper">Warm paper tones for cosy daytime reading.</string>
+    <string name="theme_name_glim">Glim</string>
+    <string name="theme_desc_glim">Soft iOS greys with inset cards. GlimTube's own look.</string>
     <string name="theme_name_classic_dark">Flow Default</string>
     <string name="theme_desc_classic_dark">The original Flow palette with the YouTube red accent.</string>
     <string name="theme_name_true_black">True Black</string>

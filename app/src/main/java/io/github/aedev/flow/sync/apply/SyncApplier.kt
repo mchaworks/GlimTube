@@ -10,7 +10,6 @@ import io.github.aedev.flow.data.local.dao.SyncPeerDao
 import io.github.aedev.flow.data.local.entity.SyncLogEntity
 import io.github.aedev.flow.data.local.entity.SyncPeerEntity
 import io.github.aedev.flow.data.profile.ProfileSlices
-import io.github.aedev.flow.data.profile.RollbackPart
 import io.github.aedev.flow.di.ProfileDb
 import io.github.aedev.flow.sync.identity.DeviceIdentity
 import io.github.aedev.flow.sync.merge.LikesMerger
@@ -48,7 +47,7 @@ data class PeerInfo(
  * [applyPayload] — merges each collection with its local state (CRDT), applies Room collections in
  * a single `withTransaction`, applies DataStore/brain collections (individually atomic), and records
  * the `sync_log` idempotency ledger + known peer. A payload reaching beyond the Room transaction
- * first backs up the stores it reaches there, and restores them on any failure.
+ * takes a pre-merge backup first and restores it on any failure.
  */
 @Singleton
 class SyncApplier
@@ -154,11 +153,10 @@ class SyncApplier
                 return stats
             }
 
-            // The Room transaction undoes a failed merge of Room collections, so only the other stores the
-            // payload reaches are backed up: a full-profile backup held the whole library at once (#2497).
-            val rollback = rollbackParts(fresh.keys)
-            val crossStore = rollback.isNotEmpty()
-            if (crossStore) takeBackup(rollback)
+            // The Room transaction alone undoes a failed merge of Room collections; a full-profile backup
+            // there only cost seconds and tens of megabytes on every linked sync.
+            val crossStore = fresh.keys.any { it !in ROOM_COLLECTIONS }
+            if (crossStore) takeBackup()
             var failedCollection: String? = null
             // The ledgers learn what was written only once the whole merge has stuck.
             val settles = ArrayList<suspend () -> Unit>()
@@ -279,6 +277,10 @@ class SyncApplier
 
         private companion object {
             const val TAG = "SyncApplier"
+
+            /** Collections [applyPayload] writes inside its one Room transaction. */
+            val ROOM_COLLECTIONS =
+                setOf(SyncCollection.WATCH_HISTORY, SyncCollection.SUBSCRIPTIONS, SyncCollection.NOTES, SyncCollection.PLAYLISTS)
         }
 
         private suspend fun recordPeer(peer: PeerInfo) {
@@ -308,8 +310,8 @@ class SyncApplier
 
         private fun snapshotFile() = File(context.cacheDir, "sync_premerge_backup.zip")
 
-        private suspend fun takeBackup(parts: Set<RollbackPart>) {
-            val result = slices.exportRollback(snapshotFile(), parts)
+        private suspend fun takeBackup() {
+            val result = slices.export(snapshotFile())
             if (result.isFailure) {
                 throw SyncApplyException("Could not take the pre-merge safety backup; aborting merge", result.exceptionOrNull())
             }
@@ -317,22 +319,6 @@ class SyncApplier
 
         private suspend fun restoreBackup() {
             slices.import(Uri.fromFile(snapshotFile()))
-        }
-    }
-
-/**
- * The stores outside the Room transaction that merging [collections] writes: the Room collections (watch history,
- * subscription groups, notes, playlists) need none, since their transaction undoes a failed merge by itself.
- */
-internal fun rollbackParts(collections: Collection<String>): Set<RollbackPart> =
-    collections.mapNotNullTo(LinkedHashSet()) {
-        when (it) {
-            SyncCollection.LIKES -> RollbackPart.LIKES
-            SyncCollection.SUBSCRIBED_CHANNELS -> RollbackPart.SUBSCRIBED_CHANNELS
-            SyncCollection.SETTINGS -> RollbackPart.SETTINGS
-            SyncCollection.FLOW_NEURO_BRAIN -> RollbackPart.VIDEO_BRAIN
-            SyncCollection.MUSIC_BRAIN -> RollbackPart.MUSIC_BRAIN
-            else -> null
         }
     }
 
