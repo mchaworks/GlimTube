@@ -59,7 +59,9 @@ private const val PAGE_SCALE_FROM = 0.97f
  * invisible.
  */
 @Stable
-internal class GlimOpening(initiallyDone: Boolean) {
+internal class GlimOpening(
+    initiallyDone: Boolean,
+) {
     /** 0 while the splash is still showing, 1 when the page has arrived. Overshoots a little while it settles. */
     val page = Animatable(if (initiallyDone) 1f else 0f)
 
