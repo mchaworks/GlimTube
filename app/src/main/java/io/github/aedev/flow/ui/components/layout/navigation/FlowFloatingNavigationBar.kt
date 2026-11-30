@@ -8,11 +8,13 @@ import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellati
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,8 +53,14 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
@@ -76,6 +85,8 @@ private data class FloatingNavSlot(
  *
  * Material's navigation items each draw their own indicator, so none can travel between them; the row is
  * built from foundation primitives inside Material's toolbar container instead.
+ *
+ * With a [backdrop] the toolbar container is replaced by liquid glass that refracts the page under the bar (see [GlimGlassBar]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -87,6 +98,7 @@ internal fun FlowFloatingNavigationBar(
     collapsed: Boolean,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
 ) {
     val (barTabs, overflowTabs) = splitTabsForOverflow(tabs, MAX_BAR_TABS)
     val moreName = stringResource(R.string.nav_more)
@@ -156,26 +168,21 @@ internal fun FlowFloatingNavigationBar(
                 .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
         contentAlignment = Alignment.BottomStart,
     ) {
-        HorizontalFloatingToolbar(
-            expanded = true,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-            // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
-            contentPadding = PaddingValues(horizontal = sidePadding),
-            modifier =
-                Modifier
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints.copy(minWidth = 0))
-                        layout(constraints.maxWidth, placeable.height) {
-                            // Centred while open, sliding to the start edge as it folds to the open tab.
-                            val centred = (constraints.maxWidth - placeable.width) / 2f
-                            placeable.placeRelative((centred * (1f - fold.value)).roundToInt(), 0)
-                        }
-                    }.graphicsLayer {
-                        scaleX = scrubScale
-                        scaleY = scrubScale
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                    },
-        ) {
+        val toolbarModifier =
+            Modifier
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0))
+                    layout(constraints.maxWidth, placeable.height) {
+                        // Centred while open, sliding to the start edge as it folds to the open tab.
+                        val centred = (constraints.maxWidth - placeable.width) / 2f
+                        placeable.placeRelative((centred * (1f - fold.value)).roundToInt(), 0)
+                    }
+                }.graphicsLayer {
+                    scaleX = scrubScale
+                    scaleY = scrubScale
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }
+        val tabRow: @Composable () -> Unit = {
             FloatingNavRow(
                 slots = slots,
                 open = open,
@@ -207,6 +214,53 @@ internal fun FlowFloatingNavigationBar(
                 }
             }
         }
+        if (backdrop == null) {
+            HorizontalFloatingToolbar(
+                expanded = true,
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+                // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
+                contentPadding = PaddingValues(horizontal = sidePadding),
+                modifier = toolbarModifier,
+            ) {
+                tabRow()
+            }
+        } else {
+            GlimGlassBar(backdrop = backdrop, sidePadding = sidePadding, modifier = toolbarModifier) {
+                tabRow()
+            }
+        }
+    }
+}
+
+/**
+ * The bar's container as liquid glass: it samples [backdrop] (the page under it), blurs and lenses it, and lays a themed
+ * surface on top so the tabs stay readable. Dark mode is flatter, a frosted pane with a light bend, like Glimfiles.
+ */
+@Composable
+private fun GlimGlassBar(
+    backdrop: Backdrop,
+    sidePadding: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val surface = MaterialTheme.colorScheme.surface
+    Row(
+        modifier =
+            modifier
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { CircleShape },
+                    effects = {
+                        vibrancy()
+                        blur(if (dark) 10.dp.toPx() else 4.dp.toPx())
+                        lens(if (dark) 6.dp.toPx() else 16.dp.toPx(), if (dark) 12.dp.toPx() else 32.dp.toPx())
+                    },
+                    onDrawSurface = { drawRect(surface.copy(alpha = if (dark) 0.45f else 0.6f)) },
+                ).padding(horizontal = sidePadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        content()
     }
 }
 

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +38,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
@@ -119,6 +123,16 @@ fun FlowNavigationChrome(
     val density = LocalDensity.current
     val railInsets = WideNavigationRailDefaults.windowInsets
 
+    // Liquid glass needs the lens shader (Android 13+). Older phones keep Material's toolbar. The page is recorded into the
+    // backdrop either way, so choosing the style never rebuilds the screens under the bar.
+    val glass = !usesRail && barLook.style == NavBarStyle.FLOATING && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val pageColor = MaterialTheme.colorScheme.background
+    val backdrop =
+        rememberLayerBackdrop {
+            drawRect(pageColor)
+            drawContent()
+        }
+
     Row(modifier = modifier.fillMaxSize()) {
         if (showRail) {
             FlowNavigationRail(
@@ -145,7 +159,9 @@ fun FlowNavigationChrome(
                         },
                     ),
         ) {
-            content()
+            Box(Modifier.fillMaxSize().then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)) {
+                content()
+            }
             if (!usesRail) {
                 NavigationBarSlot(
                     tabs = tabs,
@@ -157,6 +173,7 @@ fun FlowNavigationChrome(
                     scrollState = barScrollState,
                     look = barLook,
                     onHeightChanged = onBarHeightChanged,
+                    backdrop = if (glass) backdrop else null,
                 )
             }
         }
@@ -174,6 +191,7 @@ private fun BoxScope.NavigationBarSlot(
     scrollState: FlowNavigationScrollState?,
     look: NavBarLook,
     onHeightChanged: (Dp) -> Unit,
+    backdrop: Backdrop?,
 ) {
     val density = LocalDensity.current
     val bottomInsetPx = ShortNavigationBarDefaults.windowInsets.getBottom(density)
@@ -218,6 +236,7 @@ private fun BoxScope.NavigationBarSlot(
                     collapsed = scrollState?.isCollapsed == true,
                     onExpand = { scrollState?.expand() },
                     modifier = barModifier,
+                    backdrop = backdrop,
                 )
             }
         }
